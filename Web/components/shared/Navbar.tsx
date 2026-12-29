@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ChevronDown,
@@ -14,11 +14,13 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
 import { Button } from "@/components/ui/button";
+import { signOut, useSession } from "@/lib/auth-client";
 import {
   PUBLIC_NAV_LINKS,
   getDashboardPathByRole,
   getProfilePathByRole,
   type NavUser,
+  type UserRole,
 } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -27,12 +29,40 @@ interface NavbarProps {
   onLogout?: () => void;
 }
 
-export function Navbar({ user = null, onLogout }: NavbarProps) {
+export function Navbar({ user: userProp, onLogout }: NavbarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { data: session, isPending } = useSession();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const sessionUser: NavUser | null = session?.user
+    ? {
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        image: session.user.image ?? null,
+        role: (
+          String(
+            (session.user as { role?: string }).role || "CUSTOMER"
+          ).toUpperCase() as UserRole
+        ),
+      }
+    : null;
+
+  const user = userProp !== undefined ? userProp : sessionUser;
+
+  const handleLogout = async () => {
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+    await signOut();
+    router.push("/login");
+    router.refresh();
+  };
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 12);
@@ -115,7 +145,9 @@ export function Navbar({ user = null, onLogout }: NavbarProps) {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          {user ? (
+          {isPending && userProp === undefined ? (
+            <div className="h-9 w-36 animate-pulse rounded-lg bg-muted" />
+          ) : user ? (
             <>
               <Link
                 href={dashboardHref}
@@ -201,7 +233,7 @@ export function Navbar({ user = null, onLogout }: NavbarProps) {
                           type="button"
                           onClick={() => {
                             setDropdownOpen(false);
-                            onLogout?.();
+                            void handleLogout();
                           }}
                           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
                         >
@@ -319,7 +351,7 @@ export function Navbar({ user = null, onLogout }: NavbarProps) {
                       type="button"
                       onClick={() => {
                         setMobileOpen(false);
-                        onLogout?.();
+                        void handleLogout();
                       }}
                       className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-destructive hover:bg-destructive/10"
                     >

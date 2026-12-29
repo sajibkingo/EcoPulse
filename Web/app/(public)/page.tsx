@@ -1,10 +1,21 @@
+import { CommunityFaqSection } from "@/components/home/CommunityFaqSection";
+import { DynamicCategoriesSection } from "@/components/home/DynamicCategoriesSection";
+import { HeroSection } from "@/components/home/HeroSection";
+import { HowItWorksSection } from "@/components/home/HowItWorksSection";
+import { ImpactTrackerSection } from "@/components/home/ImpactTrackerSection";
+import { RecyclingAwarenessSection } from "@/components/home/RecyclingAwarenessSection";
+import { WhyChooseUsSection } from "@/components/home/WhyChooseUsSection";
+
 export default function HomePage() {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold tracking-tight">EcoPulse</h1>
-      <p className="mt-2 text-muted-foreground">
-        Smart Waste Collection &amp; Recycling Platform
-      </p>
-    </section>
+    <>
+      <HeroSection />
+      <DynamicCategoriesSection />
+      <WhyChooseUsSection />
+      <HowItWorksSection />
+      <RecyclingAwarenessSection />
+      <ImpactTrackerSection />
+      <CommunityFaqSection />
+    </>
   );
 }

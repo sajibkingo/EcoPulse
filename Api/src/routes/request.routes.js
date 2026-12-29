@@ -1,10 +1,14 @@
 import express from "express";
 import {
+  approveAndAssignOperator,
   cancelCustomerRequest,
   createCollectionRequest,
+  getAllRequestsAdmin,
   getCustomerDashboardStats,
   getCustomerRequestById,
   getCustomerRequests,
+  reassignOperator,
+  rejectRequestAdmin,
 } from "../controllers/request.controller.js";
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { authorizeRoles } from "../middlewares/role.middleware.js";
@@ -30,6 +34,31 @@ router.patch(
   authenticate,
   authorizeRoles("CUSTOMER"),
   cancelCustomerRequest
+);
+
+router.get(
+  "/admin/all",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  getAllRequestsAdmin
+);
+router.patch(
+  "/admin/:id/approve-assign",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  approveAndAssignOperator
+);
+router.patch(
+  "/admin/:id/reassign",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  reassignOperator
+);
+router.patch(
+  "/admin/:id/reject",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  rejectRequestAdmin
 );
 
 export default router;

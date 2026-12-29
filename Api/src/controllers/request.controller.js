@@ -3,6 +3,7 @@ import Area from "../models/area.model.js";
 import Category from "../models/category.model.js";
 import CollectionRequest from "../models/collectionRequest.model.js";
 import Payment from "../models/payment.model.js";
+import User from "../models/user.model.js";
 import { calculateEstimatedFee } from "../utils/feeCalculator.js";
 import { createNotification, notifyAdmins } from "../utils/notify.js";
 import { generateRequestNumber } from "../utils/requestNumber.js";
@@ -350,6 +351,258 @@ export async function cancelCustomerRequest(req, res, next) {
     res.status(200).json({
       success: true,
       message: "Collection request cancelled successfully.",
+      request,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getAllRequestsAdmin(req, res, next) {
+  try {
+    const {
+      search = "",
+      status = "",
+      paymentStatus = "",
+      page = "1",
+      limit = "10",
+    } = req.query;
+
+    const query = {};
+    if (search.trim()) {
+      query.$or = [
+        { requestNumber: { $regex: search.trim(), $options: "i" } },
+        { customerName: { $regex: search.trim(), $options: "i" } },
+      ];
+    }
+    if (status && status !== "ALL") {
+      query.status = status;
+    }
+    if (paymentStatus && paymentStatus !== "ALL") {
+      query.paymentStatus = paymentStatus;
+    }
+
+    const pageNum = Math.max(1, Number(page) || 1);
+    const limitNum = Math.min(50, Math.max(1, Number(limit) || 10));
+
+    const [requests, total] = await Promise.all([
+      CollectionRequest.find(query)
+        .sort({ createdAt: -1 })
+        .skip((pageNum - 1) * limitNum)
+        .limit(limitNum)
+        .lean(),
+      CollectionRequest.countDocuments(query),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      requests,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        totalPages: Math.ceil(total / limitNum),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function approveAndAssignOperator(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { operatorId } = req.body;
+
+    if (!operatorId || !mongoose.Types.ObjectId.isValid(operatorId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid active Operator.",
+      });
+    }
+
+    const [request, operator] = await Promise.all([
+      CollectionRequest.findById(id),
+      User.findOne({
+        _id: operatorId,
+        role: "OPERATOR",
+        isActive: { $ne: false },
+      }).lean(),
+    ]);
+
+    if (!request) {
+      return res.status(404).json({
+        success: false,
+        message: "Collection request not found.",
+      });
+    }
+
+    if (!operator) {
+      return res.status(400).json({
+        success: false,
+        message: "Selected Operator is invalid or inactive.",
+      });
+    }
+
+    if (request.status !== "REQUESTED") {
+      return res.status(400).json({
+        success: false,
+        message: "Only REQUESTED requests can be approved.",
+      });
+    }
+
+    request.operatorId = operator._id;
+    request.operatorName = operator.name;
+    request.operatorEmail = operator.email;
+    request.operatorPhone = operator.phone || "";
+    request.status = "APPROVED";
+    await request.save();
+
+    await Promise.all([
+      createNotification({
+        userId: request.customerId,
+        title: "Request Approved",
+        message: `Your request ${request.requestNumber} was approved and assigned to ${operator.name}.`,
+        type: "REQUEST_APPROVED",
+        requestId: request._id,
+      }),
+      createNotification({
+        userId: operator._id,
+        title: "New Pickup Assigned",
+        message: `You have been assigned collection request ${request.requestNumber}.`,
+        type: "OPERATOR_ASSIGNED",
+        requestId: request._id,
+      }),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      message: "Request approved and Operator assigned.",
+      request,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function reassignOperator(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { operatorId } = req.body;
+
+    if (!operatorId || !mongoose.Types.ObjectId.isValid(operatorId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid active Operator.",
+      });
+    }
+
+    const [request, operator] = await Promise.all([
+      CollectionRequest.findById(id),
+      User.findOne({
+        _id: operatorId,
+        role: "OPERATOR",
+        isActive: { $ne: false },
+      }).lean(),
+    ]);
+
+    if (!request) {
+      return res.status(404).json({
+        success: false,
+        message: "Collection request not found.",
+      });
+    }
+
+    if (!operator) {
+      return res.status(400).json({
+        success: false,
+        message: "Selected Operator is invalid or inactive.",
+      });
+    }
+
+    if (!["APPROVED", "SCHEDULED"].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Operator can only be reassigned before waste collection starts.",
+      });
+    }
+
+    request.operatorId = operator._id;
+    request.operatorName = operator.name;
+    request.operatorEmail = operator.email;
+    request.operatorPhone = operator.phone || "";
+    await request.save();
+
+    await Promise.all([
+      createNotification({
+        userId: request.customerId,
+        title: "Operator Reassigned",
+        message: `Request ${request.requestNumber} has been reassigned to ${operator.name}.`,
+        type: "OPERATOR_REASSIGNED",
+        requestId: request._id,
+      }),
+      createNotification({
+        userId: operator._id,
+        title: "Pickup Reassigned to You",
+        message: `Collection request ${request.requestNumber} has been assigned to you.`,
+        type: "OPERATOR_ASSIGNED",
+        requestId: request._id,
+      }),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      message: "Operator reassigned successfully.",
+      request,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function rejectRequestAdmin(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { rejectionReason } = req.body;
+
+    if (!rejectionReason?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "A rejection reason is required.",
+      });
+    }
+
+    const request = await CollectionRequest.findById(id);
+    if (!request) {
+      return res.status(404).json({
+        success: false,
+        message: "Collection request not found.",
+      });
+    }
+
+    if (!["REQUESTED", "APPROVED", "SCHEDULED"].includes(request.status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Request cannot be rejected after collection has started.",
+      });
+    }
+
+    request.status = "REJECTED";
+    request.rejectionReason = rejectionReason.trim();
+    await request.save();
+
+    await createNotification({
+      userId: request.customerId,
+      title: "Request Rejected",
+      message: `Your request ${request.requestNumber} was rejected. Reason: ${request.rejectionReason}`,
+      type: "REQUEST_REJECTED",
+      requestId: request._id,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Collection request rejected.",
       request,
     });
   } catch (error) {

@@ -7,6 +7,8 @@ import {
   errorHandler,
   notFoundHandler,
 } from "./middlewares/error.middleware.js";
+import adminOperatorRoutes from "./routes/adminOperator.routes.js";
+import analyticsRoutes from "./routes/analytics.routes.js";
 import areaRoutes from "./routes/area.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import operatorRoutes from "./routes/operator.routes.js";
@@ -48,6 +50,8 @@ app.use("/api/areas", areaRoutes);
 app.use("/api/requests", requestRoutes);
 app.use("/api/operator", operatorRoutes);
 app.use("/api/recycling", recyclingRoutes);
+app.use("/api/analytics", analyticsRoutes);
+app.use("/api/admin/operators", adminOperatorRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/upload", uploadRoutes);

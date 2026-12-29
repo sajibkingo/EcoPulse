@@ -7,6 +7,7 @@ import {
   errorHandler,
   notFoundHandler,
 } from "./middlewares/error.middleware.js";
+import categoryRoutes from "./routes/category.routes.js";
 
 const app = express();
 
@@ -34,6 +35,8 @@ app.get("/api/auth/me", authenticate, (req, res) => {
     user: req.user,
   });
 });
+
+app.use("/api/categories", categoryRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

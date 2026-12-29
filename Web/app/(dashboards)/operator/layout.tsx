@@ -1,10 +1,33 @@
+import {
+  DashboardShell,
+  type SidebarNavItem,
+} from "@/components/dashboard/DashboardShell";
 import { requireRole } from "@/lib/auth-guard";
+
+const OPERATOR_NAV_ITEMS: SidebarNavItem[] = [
+  { label: "Overview", href: "/operator/dashboard", icon: "LayoutDashboard" },
+  {
+    label: "Assigned Requests",
+    href: "/operator/requests",
+    icon: "Truck",
+  },
+  {
+    label: "Waste Recycling",
+    href: "/operator/recycling",
+    icon: "Recycle",
+  },
+];
 
 export default async function OperatorDashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  await requireRole(["OPERATOR"]);
-  return <div className="min-h-screen bg-background">{children}</div>;
+  const { user } = await requireRole(["OPERATOR"]);
+
+  return (
+    <DashboardShell user={user} navItems={OPERATOR_NAV_ITEMS}>
+      {children}
+    </DashboardShell>
+  );
 }

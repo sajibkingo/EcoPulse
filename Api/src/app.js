@@ -2,6 +2,11 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import { authenticate } from "./middlewares/auth.middleware.js";
+import {
+  errorHandler,
+  notFoundHandler,
+} from "./middlewares/error.middleware.js";
 
 const app = express();
 
@@ -22,5 +27,15 @@ app.get("/api/health", (req, res) => {
     message: "EcoPulse API is running",
   });
 });
+
+app.get("/api/auth/me", authenticate, (req, res) => {
+  res.status(200).json({
+    success: true,
+    user: req.user,
+  });
+});
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;

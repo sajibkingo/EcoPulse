@@ -7,7 +7,12 @@ import {
   errorHandler,
   notFoundHandler,
 } from "./middlewares/error.middleware.js";
+import areaRoutes from "./routes/area.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
+import paymentRoutes from "./routes/payment.routes.js";
+import requestRoutes from "./routes/request.routes.js";
+import uploadRoutes from "./routes/upload.routes.js";
+import userRoutes from "./routes/user.routes.js";
 
 const app = express();
 
@@ -37,6 +42,11 @@ app.get("/api/auth/me", authenticate, (req, res) => {
 });
 
 app.use("/api/categories", categoryRoutes);
+app.use("/api/areas", areaRoutes);
+app.use("/api/requests", requestRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/upload", uploadRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

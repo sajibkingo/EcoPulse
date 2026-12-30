@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import { handleStripeWebhook } from "./controllers/payment.controller.js";
 import { authenticate } from "./middlewares/auth.middleware.js";
 import {
   errorHandler,
@@ -28,6 +29,11 @@ app.use(
   })
 );
 app.use(morgan("dev"));
+app.post(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  handleStripeWebhook
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

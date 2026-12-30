@@ -301,3 +301,84 @@ export async function markPaymentCancelled(req, res, next) {
     next(error);
   }
 }
+
+export async function handleStripeWebhook(req, res) {
+  const signature = req.headers["stripe-signature"];
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+  if (!signature || !webhookSecret) {
+    return res.status(400).json({
+      success: false,
+      message: "Missing Stripe signature or webhook secret.",
+    });
+  }
+
+  let event;
+  try {
+    const stripe = getStripeClient();
+    event = stripe.webhooks.constructEvent(req.body, signature, webhookSecret);
+  } catch (err) {
+    return res.status(400).json({
+      success: false,
+      message: `Webhook signature verification failed: ${err.message}`,
+    });
+  }
+
+  if (event.type === "checkout.session.completed") {
+    const session = event.data.object;
+    const requestId = session.metadata?.requestId;
+
+    if (requestId && session.payment_status === "paid") {
+      const request = await CollectionRequest.findById(requestId);
+      if (request && request.paymentStatus !== "PAID") {
+        const transactionId =
+          typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : session.id;
+
+        const duplicateTxn = await Payment.exists({
+          transactionId,
+          status: "PAID",
+        });
+
+        if (!duplicateTxn) {
+          await Payment.findOneAndUpdate(
+            { sessionId: session.id },
+            {
+              $set: {
+                transactionId,
+                status: "PAID",
+                paidAt: new Date(),
+              },
+            },
+            { new: true, upsert: true }
+          );
+
+          request.paymentStatus = "PAID";
+          request.status = "PAID";
+          await request.save();
+        }
+      }
+    }
+  } else if (
+    event.type === "checkout.session.expired" ||
+    event.type === "checkout.session.async_payment_failed"
+  ) {
+    const session = event.data.object;
+    const requestId = session.metadata?.requestId;
+
+    if (requestId) {
+      const request = await CollectionRequest.findById(requestId);
+      if (request && request.paymentStatus !== "PAID") {
+        request.paymentStatus = "FAILED";
+        await request.save();
+        await Payment.updateOne(
+          { sessionId: session.id, status: "PENDING" },
+          { $set: { status: "FAILED" } }
+        );
+      }
+    }
+  }
+
+  res.status(200).json({ received: true });
+}

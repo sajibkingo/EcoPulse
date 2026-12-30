@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+import connectDB from "./config/db.js";
 import { handleStripeWebhook } from "./controllers/payment.controller.js";
 import { authenticate } from "./middlewares/auth.middleware.js";
 import {
@@ -38,6 +39,15 @@ app.post(
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({

@@ -364,6 +364,7 @@ export async function getAllRequestsAdmin(req, res, next) {
       search = "",
       status = "",
       paymentStatus = "",
+      sort = "newest",
       page = "1",
       limit = "10",
     } = req.query;
@@ -384,10 +385,17 @@ export async function getAllRequestsAdmin(req, res, next) {
 
     const pageNum = Math.max(1, Number(page) || 1);
     const limitNum = Math.min(50, Math.max(1, Number(limit) || 10));
+    const sortMap = {
+      newest: { createdAt: -1 },
+      oldest: { createdAt: 1 },
+      fee_high: { finalFee: -1, estimatedFee: -1 },
+      fee_low: { finalFee: 1, estimatedFee: 1 },
+    };
+    const sortQuery = sortMap[sort] || sortMap.newest;
 
     const [requests, total] = await Promise.all([
       CollectionRequest.find(query)
-        .sort({ createdAt: -1 })
+        .sort(sortQuery)
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum)
         .lean(),

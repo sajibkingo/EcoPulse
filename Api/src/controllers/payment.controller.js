@@ -191,6 +191,17 @@ export async function verifyStripeSession(req, res, next) {
       });
     }
 
+    const expectedCents = Math.round(request.finalFee * 100);
+    if (
+      typeof session.amount_total === "number" &&
+      session.amount_total !== expectedCents
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment amount mismatch detected during gateway verification.",
+      });
+    }
+
     if (session.payment_status !== "paid") {
       await Payment.updateOne(
         { sessionId: session.id },

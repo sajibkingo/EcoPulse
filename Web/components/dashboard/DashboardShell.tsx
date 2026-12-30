@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
+import { NotificationBell } from "@/components/dashboard/NotificationBell";
 import { signOut } from "@/lib/auth-client";
 import type { NavUser } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -205,6 +206,7 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold text-foreground">{user.name}</p>
               <p className="text-xs text-muted-foreground">{user.email}</p>

@@ -16,6 +16,11 @@ const OPERATOR_NAV_ITEMS: SidebarNavItem[] = [
     href: "/operator/recycling",
     icon: "Recycle",
   },
+  {
+    label: "Profile",
+    href: "/operator/profile",
+    icon: "User",
+  },
 ];
 
 export default async function OperatorDashboardLayout({

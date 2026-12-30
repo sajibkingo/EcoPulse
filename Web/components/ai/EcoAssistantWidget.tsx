@@ -4,10 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
-  Bot,
   RotateCcw,
   Send,
-  Sparkles,
   User,
   X,
 } from "lucide-react";
@@ -117,9 +115,11 @@ export function EcoAssistantWidget() {
           >
             <div className="flex items-center justify-between border-b border-emerald-800/40 bg-emerald-950 px-4 py-3 text-white">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
-                  <Bot className="h-4 w-4" />
-                </div>
+                <img
+                  src="/images/eco-ai-anime.jpg"
+                  alt="EcoPulse AI"
+                  className="h-9 w-9 rounded-full border border-emerald-400/50 object-cover shadow-xs"
+                />
                 <div>
                   <p className="text-sm font-bold leading-none">EcoPulse AI</p>
                   <p className="mt-1 text-[11px] text-emerald-300/85">
@@ -163,20 +163,17 @@ export function EcoAssistantWidget() {
                       isUser ? "flex-row-reverse" : "flex-row"
                     )}
                   >
-                    <div
-                      className={cn(
-                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
-                        isUser
-                          ? "bg-emerald-600 text-white"
-                          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                      )}
-                    >
-                      {isUser ? (
+                    {isUser ? (
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
                         <User className="h-3.5 w-3.5" />
-                      ) : (
-                        <Sparkles className="h-3.5 w-3.5" />
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <img
+                        src="/images/eco-ai-anime.jpg"
+                        alt="EcoPulse AI"
+                        className="h-7 w-7 shrink-0 rounded-full border border-emerald-500/40 object-cover"
+                      />
+                    )}
 
                     <div
                       className={cn(
@@ -214,9 +211,11 @@ export function EcoAssistantWidget() {
 
               {loading && (
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700">
-                    <Sparkles className="h-3.5 w-3.5" />
-                  </div>
+                  <img
+                    src="/images/eco-ai-anime.jpg"
+                    alt="EcoPulse AI"
+                    className="h-7 w-7 rounded-full border border-emerald-500/40 object-cover"
+                  />
                   <div className="flex items-center gap-1 rounded-2xl rounded-tl-xs border border-border bg-card px-3.5 py-2.5">
                     <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-emerald-600 [animation-delay:-0.2s]" />
                     <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-emerald-600 [animation-delay:-0.1s]" />
@@ -261,15 +260,23 @@ export function EcoAssistantWidget() {
       <motion.button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        whileHover={{ scale: 1.05 }}
+        whileHover={{ scale: 1.06 }}
         whileTap={{ scale: 0.95 }}
         aria-label="Open EcoPulse AI Assistant"
-        className="relative flex h-13 w-13 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 transition-colors hover:bg-emerald-700"
+        className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-2 border-emerald-400/70 bg-emerald-950 text-white shadow-lg shadow-emerald-600/30 transition-colors hover:border-emerald-300"
       >
         {!open && (
-          <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-30" />
+          <span className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-25" />
         )}
-        {open ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
+        {open ? (
+          <X className="h-5 w-5" />
+        ) : (
+          <img
+            src="/images/eco-ai-anime.jpg"
+            alt="EcoPulse AI"
+            className="h-full w-full object-cover"
+          />
+        )}
       </motion.button>
     </div>
   );

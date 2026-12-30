@@ -99,7 +99,7 @@ export default function OperatorRequestsPage() {
               setPage(1);
               setSearch(e.target.value);
             }}
-            placeholder="Search by request number or customer name..."
+            placeholder="Search request # or customer..."
             className="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-10 text-sm outline-none focus:border-emerald-600"
           />
         </div>

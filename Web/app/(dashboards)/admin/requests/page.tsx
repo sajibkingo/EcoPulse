@@ -77,6 +77,7 @@ export default function AdminRequestsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
   const [paymentStatus, setPaymentStatus] = useState("ALL");
+  const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -96,6 +97,7 @@ export default function AdminRequestsPage() {
         search,
         status,
         paymentStatus,
+        sort,
         page: String(page),
         limit: "10",
       });
@@ -112,7 +114,7 @@ export default function AdminRequestsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, status, paymentStatus, page]);
+  }, [search, status, paymentStatus, sort, page]);
 
   useEffect(() => {
     const loadOperators = async () => {
@@ -211,7 +213,7 @@ export default function AdminRequestsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-12">
-        <div className="relative md:col-span-6">
+        <div className="relative md:col-span-4">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
@@ -256,6 +258,22 @@ export default function AdminRequestsPage() {
                 {opt === "ALL" ? "All Payments" : `Payment: ${opt}`}
               </option>
             ))}
+          </select>
+        </div>
+
+        <div className="md:col-span-2">
+          <select
+            value={sort}
+            onChange={(e) => {
+              setPage(1);
+              setSort(e.target.value);
+            }}
+            className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-emerald-600"
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="fee_high">Highest Fee</option>
+            <option value="fee_low">Lowest Fee</option>
           </select>
         </div>
       </div>

@@ -53,6 +53,8 @@ interface AdminCharts {
   }[];
   recycledVsNonRecycled: { name: string; value: number }[];
   statusDistribution: { status: string; count: number }[];
+  areaStats: { area: string; requests: number }[];
+  recyclingCenters: { center: string; recycledWeight: number }[];
 }
 
 const COLORS = [
@@ -362,6 +364,66 @@ export default function AdminDashboardPage() {
                       />
                     ))}
                   </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <h2 className="text-base font-bold text-foreground">
+            Area-Wise Collection Statistics
+          </h2>
+          <div className="mt-4 h-72 w-full">
+            {loading ? (
+              <div className="h-full animate-pulse rounded-xl bg-muted" />
+            ) : !charts?.areaStats?.length ? (
+              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                No area-wise collection data yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={charts.areaStats}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <XAxis dataKey="area" tick={{ fontSize: 10 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Bar
+                    dataKey="requests"
+                    name="Requests"
+                    fill="#14b8a6"
+                    radius={[6, 6, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+          <h2 className="text-base font-bold text-foreground">
+            Recycling Center Performance (kg)
+          </h2>
+          <div className="mt-4 h-72 w-full">
+            {loading ? (
+              <div className="h-full animate-pulse rounded-xl bg-muted" />
+            ) : !charts?.recyclingCenters?.length ? (
+              <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                No recycling center records yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={charts.recyclingCenters}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <XAxis dataKey="center" tick={{ fontSize: 10 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Bar
+                    dataKey="recycledWeight"
+                    name="Recycled (kg)"
+                    fill="#10b981"
+                    radius={[6, 6, 0, 0]}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             )}

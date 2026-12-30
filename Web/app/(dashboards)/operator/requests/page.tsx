@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowUpDown,
   ChevronLeft,
   ChevronRight,
   Search,
@@ -37,6 +38,7 @@ export default function OperatorRequestsPage() {
   const [requests, setRequests] = useState<AssignedRequestRow[]>([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
+  const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -49,6 +51,7 @@ export default function OperatorRequestsPage() {
       const params = new URLSearchParams({
         search,
         status,
+        sort,
         page: String(page),
         limit: "10",
       });
@@ -65,7 +68,7 @@ export default function OperatorRequestsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, status, page]);
+  }, [search, status, sort, page]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -87,7 +90,7 @@ export default function OperatorRequestsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 md:grid-cols-12">
-        <div className="relative md:col-span-7">
+        <div className="relative md:col-span-5">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
@@ -101,7 +104,7 @@ export default function OperatorRequestsPage() {
           />
         </div>
 
-        <div className="md:col-span-5">
+        <div className="md:col-span-4">
           <select
             value={status}
             onChange={(e) => {
@@ -116,6 +119,20 @@ export default function OperatorRequestsPage() {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="md:col-span-3">
+          <button
+            type="button"
+            onClick={() => {
+              setPage(1);
+              setSort((prev) => (prev === "newest" ? "oldest" : "newest"));
+            }}
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-input bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            <ArrowUpDown className="h-4 w-4 text-emerald-600" />
+            <span>{sort === "newest" ? "Newest First" : "Oldest First"}</span>
+          </button>
         </div>
       </div>
 

@@ -226,6 +226,14 @@ export async function verifyStripeSession(req, res, next) {
       status: "PAID",
     }).lean();
     if (duplicateTxn) {
+      if (duplicateTxn.requestId.toString() === request._id.toString()) {
+        return res.status(200).json({
+          success: true,
+          message: "Payment already verified.",
+          request,
+          payment: duplicateTxn,
+        });
+      }
       return res.status(400).json({
         success: false,
         message: "Duplicate transaction detected.",

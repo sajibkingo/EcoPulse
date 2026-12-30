@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -80,6 +80,7 @@ export default function CustomerRequestDetailsPage({
   const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const verifiedSessionRef = useRef<string | null>(null);
 
   useEffect(() => {
     const loadRequest = async () => {
@@ -109,6 +110,9 @@ export default function CustomerRequestDetailsPage({
     const sessionId = searchParams.get("session_id");
 
     if (paymentResult === "success" && sessionId) {
+      if (verifiedSessionRef.current === sessionId) return;
+      verifiedSessionRef.current = sessionId;
+
       const verify = async () => {
         setVerifyingPayment(true);
         setError("");

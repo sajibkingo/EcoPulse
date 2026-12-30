@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { getMongoDb } from "@/lib/mongodb";
 import type { UserRole } from "@/lib/navigation";
 
 export async function getServerSession() {
@@ -16,9 +17,16 @@ export async function requireRole(allowedRoles: UserRole[]) {
     redirect("/login");
   }
 
-  const role = String(
-    (session.user as { role?: string }).role || "CUSTOMER"
-  ).toUpperCase() as UserRole;
+  const db = await getMongoDb();
+  const dbUser = await db
+    .collection("user")
+    .findOne({ email: String(session.user.email).toLowerCase() });
+
+  if (!dbUser || dbUser.isActive === false) {
+    redirect("/login");
+  }
+
+  const role = String(dbUser.role || "CUSTOMER").toUpperCase() as UserRole;
 
   if (!allowedRoles.includes(role)) {
     redirect("/access-denied");
@@ -27,10 +35,10 @@ export async function requireRole(allowedRoles: UserRole[]) {
   return {
     session,
     user: {
-      id: session.user.id,
-      name: session.user.name,
-      email: session.user.email,
-      image: session.user.image ?? null,
+      id: dbUser._id.toString(),
+      name: String(dbUser.name || session.user.name),
+      email: String(dbUser.email),
+      image: (dbUser.image as string | null) ?? null,
       role,
     },
   };

@@ -53,8 +53,8 @@ export default function RegisterPage() {
     if (!phone.trim() || phone.trim().length < 7) {
       return "Please enter a valid phone number.";
     }
-    if (password.length < 6) {
-      return "Password must be at least 6 characters long.";
+    if (password.length < 6 || !/[A-Z]/.test(password)) {
+      return "Password must be at least 6 characters and include at least 1 capital letter.";
     }
     if (password !== confirmPassword) {
       return "Passwords do not match.";
@@ -239,7 +239,7 @@ export default function RegisterPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Min 6 chars"
+                    placeholder="Min 6 chars, 1 capital"
                     className="h-11 w-full rounded-xl border border-input bg-background pr-10 pl-10 text-sm text-foreground transition-colors outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
                   />
                   <button

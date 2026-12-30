@@ -51,11 +51,17 @@ export async function createOperator(req, res, next) {
   try {
     const { name, email, phone, password } = req.body;
 
-    if (!name?.trim() || !email?.trim() || !password || password.length < 6) {
+    if (
+      !name?.trim() ||
+      !email?.trim() ||
+      !password ||
+      password.length < 6 ||
+      !/[A-Z]/.test(password)
+    ) {
       return res.status(400).json({
         success: false,
         message:
-          "Full name, valid email, and temporary password (min 6 chars) are required.",
+          "Full name, valid email, and temporary password (min 6 chars with at least 1 capital letter) are required.",
       });
     }
 

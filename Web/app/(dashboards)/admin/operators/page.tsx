@@ -120,6 +120,14 @@ export default function AdminOperatorsPage() {
     e.preventDefault();
     setError("");
     setSuccess("");
+
+    if (!editing && (password.length < 6 || !/[A-Z]/.test(password))) {
+      setError(
+        "Temporary password must be at least 6 characters and include at least 1 capital letter."
+      );
+      return;
+    }
+
     setSaving(true);
     try {
       if (editing) {
@@ -392,7 +400,7 @@ export default function AdminOperatorsPage() {
                       minLength={6}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Min 6 characters"
+                      placeholder="Min 6 chars, 1 capital"
                       className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:border-emerald-600"
                     />
                   </div>

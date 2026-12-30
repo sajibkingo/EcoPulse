@@ -13,6 +13,11 @@ async function seedAdmin() {
       process.env.ADMIN_EMAIL || "admin@ecopulse.com"
     ).toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD || "Admin@123456";
+    if (adminPassword.length < 6 || !/[A-Z]/.test(adminPassword)) {
+      throw new Error(
+        "ADMIN_PASSWORD must be at least 6 characters and include at least 1 capital letter."
+      );
+    }
     const adminName = process.env.ADMIN_NAME || "EcoPulse Admin";
     const adminPhone = process.env.ADMIN_PHONE || "+8801700000001";
 

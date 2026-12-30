@@ -103,15 +103,15 @@ export function EcoAssistantWidget() {
   };
 
   return (
-    <div className="fixed right-5 bottom-5 z-50">
+    <div className="fixed right-5 bottom-5 z-50 flex flex-col items-end">
       <AnimatePresence>
         {open && (
           <motion.div
             initial={{ opacity: 0, y: 18, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 14, scale: 0.94 }}
-            transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="mb-3 flex h-[520px] max-h-[78vh] w-[92vw] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl sm:w-[400px]"
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="absolute right-0 bottom-17 flex h-[520px] max-h-[78vh] w-[92vw] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl sm:w-[400px]"
           >
             <div className="flex items-center justify-between border-b border-emerald-800/40 bg-emerald-950 px-4 py-3 text-white">
               <div className="flex items-center gap-2.5">

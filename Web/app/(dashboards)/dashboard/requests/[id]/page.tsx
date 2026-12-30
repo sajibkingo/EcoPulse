@@ -2,10 +2,12 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  CreditCard,
   Loader2,
   MapPin,
   Recycle,
@@ -68,10 +70,14 @@ export default function CustomerRequestDetailsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [request, setRequest] = useState<CollectionRequestDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -97,6 +103,80 @@ export default function CustomerRequestDetailsPage({
 
     void loadRequest();
   }, [id]);
+
+  useEffect(() => {
+    const paymentResult = searchParams.get("payment");
+    const sessionId = searchParams.get("session_id");
+
+    if (paymentResult === "success" && sessionId) {
+      const verify = async () => {
+        setVerifyingPayment(true);
+        setError("");
+        try {
+          const res = await apiFetch<{ request: CollectionRequestDetail }>(
+            "/payments/verify-session",
+            {
+              method: "POST",
+              body: JSON.stringify({ sessionId, requestId: id }),
+            }
+          );
+          setRequest(res.request);
+          setSuccess("Payment verified successfully! Your request is now PAID.");
+          router.replace(`/dashboard/requests/${id}`);
+        } catch (err) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Payment verification failed. Please contact support."
+          );
+        } finally {
+          setVerifyingPayment(false);
+        }
+      };
+      void verify();
+    } else if (paymentResult === "cancelled") {
+      const markCancelled = async () => {
+        try {
+          const res = await apiFetch<{ request: CollectionRequestDetail }>(
+            "/payments/mark-cancelled",
+            {
+              method: "POST",
+              body: JSON.stringify({ requestId: id }),
+            }
+          );
+          setRequest(res.request);
+          setError("Payment was cancelled. You can retry payment anytime.");
+          router.replace(`/dashboard/requests/${id}`);
+        } catch {
+          setError("Payment was cancelled. You can retry payment anytime.");
+        }
+      };
+      void markCancelled();
+    }
+  }, [searchParams, id, router]);
+
+  const handlePayNow = async () => {
+    if (!request) return;
+    setPaying(true);
+    setError("");
+    try {
+      const res = await apiFetch<{ url: string }>(
+        "/payments/create-checkout-session",
+        {
+          method: "POST",
+          body: JSON.stringify({ requestId: request._id }),
+        }
+      );
+      if (res.url) {
+        window.location.href = res.url;
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to initiate payment."
+      );
+      setPaying(false);
+    }
+  };
 
   const handleCancel = async () => {
     if (!request) return;
@@ -252,6 +332,44 @@ export default function CustomerRequestDetailsPage({
           </div>
         </div>
       )}
+
+      {verifyingPayment && (
+        <div className="flex items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-700 dark:text-sky-300">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>Verifying your payment with Stripe...</span>
+        </div>
+      )}
+
+      {request.status === "AWAITING_PAYMENT" &&
+        request.paymentStatus !== "PAID" && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+            <div>
+              <p className="text-sm font-bold text-foreground">
+                Final Collection Fee Ready
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Please complete payment of{" "}
+                <span className="font-mono font-bold text-foreground">
+                  {formatCurrency(request.finalFee)}
+                </span>{" "}
+                so our team can proceed with sorting and recycling.
+              </p>
+            </div>
+
+            <Button
+              disabled={paying}
+              onClick={() => void handlePayNow()}
+              className="bg-emerald-600 text-white hover:bg-emerald-700"
+            >
+              {paying ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <CreditCard className="mr-2 h-4 w-4" />
+              )}
+              {paying ? "Redirecting..." : "Pay Now"}
+            </Button>
+          </div>
+        )}
 
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">

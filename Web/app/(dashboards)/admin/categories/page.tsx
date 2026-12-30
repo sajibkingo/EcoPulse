@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import type { WasteCategory } from "@/lib/categories-api";
@@ -33,6 +34,8 @@ export default function AdminCategoriesPage() {
   const [isActive, setIsActive] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<WasteCategory | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadCategories = async () => {
     setLoading(true);
@@ -139,27 +142,25 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  const handleDeleteOrDeactivate = async (cat: WasteCategory) => {
-    if (
-      !window.confirm(
-        `Delete or deactivate "${cat.name}"? Used categories will be deactivated automatically.`
-      )
-    ) {
-      return;
-    }
-
+  const handleDeleteOrDeactivate = async () => {
+    if (!deleteTarget) return;
     setError("");
     setSuccess("");
+    setDeleting(true);
     try {
-      const res = await apiFetch<{ message: string }>(`/categories/${cat._id}`, {
-        method: "DELETE",
-      });
+      const res = await apiFetch<{ message: string }>(
+        `/categories/${deleteTarget._id}`,
+        { method: "DELETE" }
+      );
       setSuccess(res.message || "Category updated.");
+      setDeleteTarget(null);
       await loadCategories();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to delete category."
       );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -260,7 +261,7 @@ export default function AdminCategoriesPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => void handleDeleteOrDeactivate(cat)}
+                    onClick={() => setDeleteTarget(cat)}
                     className="border-destructive/40 text-destructive hover:bg-destructive/10"
                   >
                     <Trash2 className="mr-1.5 h-3.5 w-3.5" />
@@ -431,6 +432,16 @@ export default function AdminCategoriesPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete or Deactivate Category"
+        description={`Are you sure you want to delete "${deleteTarget?.name || ""}"? Categories already used in collection records will be deactivated instead of deleted.`}
+        confirmLabel="Delete / Deactivate"
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleDeleteOrDeactivate()}
+      />
     </div>
   );
 }

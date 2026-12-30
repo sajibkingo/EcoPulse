@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { REQUEST_STATUS_STYLES, formatDate } from "@/lib/formatters";
@@ -55,6 +56,8 @@ export default function AdminOperatorsPage() {
   const [selectedOp, setSelectedOp] = useState<OperatorRow | null>(null);
   const [assignedReqs, setAssignedReqs] = useState<AssignedReqPreview[]>([]);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<OperatorRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadOperators = async () => {
     setLoading(true);
@@ -152,28 +155,25 @@ export default function AdminOperatorsPage() {
     }
   };
 
-  const handleDeleteOrDeactivate = async (op: OperatorRow) => {
-    if (
-      !window.confirm(
-        `Delete or deactivate Operator "${op.name}"? Operators with collection records will be deactivated.`
-      )
-    ) {
-      return;
-    }
-
+  const handleDeleteOrDeactivate = async () => {
+    if (!deleteTarget) return;
     setError("");
     setSuccess("");
+    setDeleting(true);
     try {
       const res = await apiFetch<{ message: string }>(
-        `/admin/operators/${op._id}`,
+        `/admin/operators/${deleteTarget._id}`,
         { method: "DELETE" }
       );
       setSuccess(res.message || "Operator updated.");
+      setDeleteTarget(null);
       await loadOperators();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to delete operator."
       );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -296,7 +296,7 @@ export default function AdminOperatorsPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => void handleDeleteOrDeactivate(op)}
+                          onClick={() => setDeleteTarget(op)}
                           className="border-destructive/40 text-destructive hover:bg-destructive/10"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -536,6 +536,16 @@ export default function AdminOperatorsPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete or Deactivate Operator"
+        description={`Are you sure you want to remove "${deleteTarget?.name || ""}"? Operators with existing collection records will be deactivated instead of deleted.`}
+        confirmLabel="Delete / Deactivate"
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleDeleteOrDeactivate()}
+      />
     </div>
   );
 }

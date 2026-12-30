@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,8 @@ export default function AdminAreasPage() {
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ServiceArea | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadAreas = async () => {
     setLoading(true);
@@ -111,25 +114,23 @@ export default function AdminAreasPage() {
     }
   };
 
-  const handleDeleteOrDeactivate = async (area: ServiceArea) => {
-    if (
-      !window.confirm(
-        `Delete or deactivate "${area.name}"? Areas used in requests will be deactivated.`
-      )
-    ) {
-      return;
-    }
-
+  const handleDeleteOrDeactivate = async () => {
+    if (!deleteTarget) return;
     setError("");
     setSuccess("");
+    setDeleting(true);
     try {
-      const res = await apiFetch<{ message: string }>(`/areas/${area._id}`, {
-        method: "DELETE",
-      });
+      const res = await apiFetch<{ message: string }>(
+        `/areas/${deleteTarget._id}`,
+        { method: "DELETE" }
+      );
       setSuccess(res.message || "Area updated.");
+      setDeleteTarget(null);
       await loadAreas();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete area.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -223,7 +224,7 @@ export default function AdminAreasPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => void handleDeleteOrDeactivate(area)}
+                  onClick={() => setDeleteTarget(area)}
                   className="border-destructive/40 text-destructive hover:bg-destructive/10"
                 >
                   <Trash2 className="mr-1.5 h-3.5 w-3.5" />
@@ -343,6 +344,16 @@ export default function AdminAreasPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete or Deactivate Service Area"
+        description={`Are you sure you want to delete "${deleteTarget?.name || ""}"? Areas used in collection requests will be deactivated instead of deleted.`}
+        confirmLabel="Delete / Deactivate"
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleDeleteOrDeactivate()}
+      />
     </div>
   );
 }

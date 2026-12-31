@@ -271,10 +271,11 @@ export default function OperatorRequestManagePage({
   };
 
   const computedPreviewFee = request.items.reduce((sum, item) => {
+    const draftWeight = actualWeights[item._id];
     const w =
-      item.actualWeightKg > 0
-        ? item.actualWeightKg
-        : Number(actualWeights[item._id] || 0);
+      draftWeight !== undefined && draftWeight !== ""
+        ? Number(draftWeight) || 0
+        : item.actualWeightKg || 0;
     return sum + w * item.unitPrice;
   }, 0);
 
